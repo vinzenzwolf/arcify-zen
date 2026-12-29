@@ -3,6 +3,7 @@
 const LABELS = {
   isolation: "Plugin-Trennung",
   keys: "Option+Tab und Ctrl+Tab",
+  overview: "Aussehen der Tab-Übersicht",
   bar: "Plugin-Leiste",
   recent: "Ctrl+T-Liste",
 };

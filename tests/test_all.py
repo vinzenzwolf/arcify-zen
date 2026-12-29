@@ -38,7 +38,7 @@ try:
     z.js(OPEN, base + "/logo", 0); z.js("window.gZenPinnedTabManager.addToEssentials(gBrowser.selectedTab);await sleep(300)")
     print("Arcify Zen:", z.install(pack(ROOT + "/addon", TMP + f"/arcify-zen-{PART}.xpi"))); time.sleep(1.5)
     z.install(fake(ONE, "one")); time.sleep(1)
-    st = z.js("return ChromeUtils.importESModule('chrome://arcify/content/main.sys.mjs').status"); ok("alle Funktionen gestartet", set(st.values()) == {"ok"} and len(st) == 4, st)
+    st = z.js("return ChromeUtils.importESModule('chrome://arcify/content/main.sys.mjs').status"); ok("alle Funktionen gestartet", set(st.values()) == {"ok"} and len(st) == 5, st)
     ok("Logo-Tab ist normaler angepinnter Tab", z.js("const t=[...gBrowser.tabs].find(t=>t.linkedBrowser.currentURI.spec.endsWith('/logo'));return t&&t.pinned&&!t.hasAttribute('zen-essential')&&!!t.getAttribute('zen-workspace-id')"))
     for sp, c, pages in (("Privat", 0, ["privat1"]), ("Arbeit", ctx, ["work1"]), ("Uni", 0, ["uni1", "uni2", "uni3", "uni4"])):
         switch(sp)

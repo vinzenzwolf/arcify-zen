@@ -1,0 +1,128 @@
+/* Tab-Übersicht (Option+Tab). !important, weil Zen und Mods hier mitreden. */
+#ctrlTab-panel {
+  --arcify-accent: light-dark(
+    var(--zen-primary-color, AccentColor),
+    color-mix(in srgb, var(--zen-primary-color, AccentColor) 45%, white)
+  );
+  --panel-background: light-dark(#f6f6f7, #242427) !important;
+  --panel-background-color: light-dark(#f6f6f7, #242427) !important;
+  --panel-text-color: light-dark(#1d1d1f, #f3f3f5) !important;
+  --panel-border-color: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)) !important;
+  --panel-border-radius: 20px !important;
+  --panel-padding: 12px !important;
+  --panel-shadow: 0 8px 24px rgb(0 0 0 / 0.28) !important;
+  --panel-shadow-margin: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: light-dark(#1d1d1f, #f3f3f5) !important;
+  font-weight: 400 !important;
+}
+
+#ctrlTab-showAll-container {
+  display: none !important;
+}
+
+#ctrlTab-previews {
+  display: grid !important;
+  zoom: 1 !important;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+
+.ctrlTab-preview {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  justify-self: stretch !important;
+  align-items: stretch !important;
+  border-radius: 12px !important;
+  text-shadow: none !important;
+
+  &[hidden] {
+    display: none !important;
+  }
+}
+
+/* Bild oben über die volle Breite, darunter Icon und Titel in einer Zeile. */
+.ctrlTab-preview-inner {
+  display: grid !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  grid-template-columns: 16px minmax(0, 1fr) !important;
+  gap: 8px !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  border: none !important;
+  border-radius: 12px !important;
+  text-shadow: none !important;
+}
+
+.ctrlTab-preview:focus > .ctrlTab-preview-inner {
+  background: color-mix(in srgb, var(--arcify-accent) 20%, transparent) !important;
+  box-shadow: inset 0 0 0 2px var(--arcify-accent) !important;
+}
+
+.ctrlTab-canvas {
+  grid-column: 1 / -1 !important;
+  display: block !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 10 !important;
+  margin: 0 !important;
+  overflow: clip !important;
+  border-radius: 8px !important;
+  background: light-dark(#fff, #18181a) !important;
+  box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1)) !important;
+
+  > img,
+  > canvas {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: top !important;
+    border-radius: 0 !important;
+  }
+}
+
+/* Ohne brauchbares Bild: schlichte graue Fläche. */
+.ctrlTab-preview[arcify-blank] .ctrlTab-canvas {
+  background: light-dark(#e9e9ec, #323236) !important;
+
+  > img,
+  > canvas {
+    visibility: hidden !important;
+  }
+}
+
+.ctrlTab-favicon-container {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.ctrlTab-favicon-container > .ctrlTab-favicon {
+  display: block !important;
+  position: static !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 3px !important;
+  background: none !important;
+  box-shadow: none !important;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.ctrlTab-label {
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: start !important;
+  font-size: 12.5px !important;
+  line-height: 16px !important;
+  letter-spacing: normal !important;
+}

@@ -6,6 +6,7 @@
 import { Extension, Management } from "resource://gre/modules/Extension.sys.mjs";
 import { AddonManager } from "resource://gre/modules/AddonManager.sys.mjs";
 import { ContextualIdentityService } from "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs";
+import { watchWindows } from "chrome://arcify/content/windows.sys.mjs";
 
 const ENABLED = "extensions.userContextIsolation.enabled";
 const SEEDED = "arcify.rules.seeded";
@@ -103,32 +104,98 @@ function isStale(extension) {
   );
 }
 
-// tabs.onUpdated prüft in Gecko den Container nicht und verrät so Adressen
-// gesperrter Tabs. Ohne Tab-Objekt verschickt Gecko das Ereignis nicht.
+// Ein Plugin sieht seine eigenen Seiten immer, auch wenn ihr Container
+// gesperrt ist. Sonst scheitert zum Beispiel die Einrichtung von 1Password.
+const freshOwnTabs = new WeakMap();
+
+function isOwnPage(extension, nativeTab) {
+  const url = nativeTab.linkedBrowser?.currentURI?.spec ?? "";
+  return (
+    url.startsWith(extension.baseURL) ||
+    // Gerade erst vom Plugin geöffnet, die Adresse steht noch aus.
+    (url == "about:blank" && freshOwnTabs.get(nativeTab) == extension.id)
+  );
+}
+
 let tabProto = null;
-let wrapTab = null;
+let originalTab = null;
 let report = console.error;
 
-function guardTabEvents(extension) {
+function guardTabs(extension) {
   const manager = extension.tabManager;
   if (tabProto || !manager) {
     return;
   }
-  if (typeof manager.wrapTab != "function") {
-    report(new Error("TabManager.wrapTab fehlt"));
-    return;
+  for (const fn of ["wrapTab", "canAccessTab"]) {
+    if (typeof manager[fn] != "function") {
+      report(new Error(`TabManager.${fn} fehlt`));
+      return;
+    }
   }
   tabProto = Object.getPrototypeOf(manager);
-  wrapTab = tabProto.wrapTab;
+  const { wrapTab, canAccessTab } = tabProto;
+  originalTab = { wrapTab, canAccessTab };
+  tabProto.canAccessTab = function (nativeTab) {
+    return (
+      canAccessTab.call(this, nativeTab) ||
+      (this.extension.canAccessWindow(nativeTab.documentGlobal) &&
+        isOwnPage(this.extension, nativeTab))
+    );
+  };
+  // tabs.onUpdated prüft in Gecko den Container nicht und verrät so Adressen
+  // gesperrter Tabs. Ohne Tab-Objekt verschickt Gecko das Ereignis nicht.
   tabProto.wrapTab = function (nativeTab) {
-    return this.extension.canAccessContainer(nativeTab.userContextId)
+    return this.extension.canAccessContainer(nativeTab.userContextId) ||
+      isOwnPage(this.extension, nativeTab)
       ? wrapTab.call(this, nativeTab)
       : null;
   };
 }
 
+// Zen öffnet Tabs von Plugins immer ohne Container. Ist das Plugin dort
+// gesperrt, kommt der Tab stattdessen in einen erlaubten Container. Das gilt
+// auch für eigene Seiten: Die Anmeldung von 1Password lädt im selben Tab die
+// Webseite und wartet dort auf das Plugin.
+function addTabInAllowedContainer(win, addTab, url, options = {}, ...rest) {
+  const policy = options.triggeringPrincipal?.addonPolicy;
+  const own = !!policy && String(url).startsWith(policy.getURL(""));
+  if (
+    policy &&
+    options.userContextId === undefined &&
+    !options.openWindowInfo &&
+    getRestricted(policy.id).includes(0)
+  ) {
+    const allowed = patternsFor(policy.id).map(p => p.userContextId);
+    const current =
+      win.gZenWorkspaces.getActiveWorkspaceFromCache()?.containerTabId || 0;
+    if (allowed.length) {
+      options = {
+        ...options,
+        userContextId: allowed.includes(current) ? current : allowed[0],
+      };
+    }
+  }
+  const tab = addTab.call(win.gBrowser, url, options, ...rest);
+  if (own && tab) {
+    freshOwnTabs.set(tab, policy.id);
+  }
+  return tab;
+}
+
+function addWindow(win) {
+  const { addTab } = win.gBrowser;
+  win.gBrowser.addTab = (...args) =>
+    addTabInAllowedContainer(win, addTab, ...args);
+}
+
+function removeWindow(win) {
+  delete win.gBrowser.addTab;
+}
+
+let unwatch = null;
+
 function onReady(_event, extension) {
-  guardTabEvents(extension);
+  guardTabs(extension);
   if (extension.type == "extension" && isStale(extension)) {
     reload(extension.id).catch(console.error);
   }
@@ -195,6 +262,7 @@ export const isolation = {
     Services.prefs.setBoolPref(ENABLED, true);
     seedRules();
 
+    unwatch = watchWindows(addWindow, removeWindow);
     AddonManager.addAddonListener(addonListener);
     Management.on("ready", onReady);
     Services.obs.addObserver(
@@ -215,9 +283,11 @@ export const isolation = {
     Object.assign(Extension.prototype, original);
     original = null;
     if (tabProto) {
-      tabProto.wrapTab = wrapTab;
+      Object.assign(tabProto, originalTab);
       tabProto = null;
     }
+    unwatch?.();
+    unwatch = null;
     AddonManager.removeAddonListener(addonListener);
     Management.off("ready", onReady);
     Services.obs.removeObserver(

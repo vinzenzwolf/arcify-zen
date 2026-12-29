@@ -17,7 +17,8 @@ weiter ihre normalen Updates. Getestet mit Zen 1.28b auf macOS.
 
 | Taste | Wirkung |
 |---|---|
-| Option+Tab | Tab-Übersicht mit Vorschau, nach letzter Nutzung. Loslassen wechselt. |
+| Option+Tab | Tab-Übersicht mit Vorschau der letzten 10 Tabs, nach letzter Nutzung. Loslassen wechselt. |
+| Q (in der Tab-Übersicht) | Schließt den ausgewählten Tab, auch per Maus gewählt. Angepinnte Tabs verschwinden nur aus der Übersicht und bleiben in der Seitenleiste. |
 | Ctrl+Tab | Nächster Workspace |
 | mit Shift | jeweils rückwärts |
 
@@ -37,6 +38,11 @@ Browserzugriff. Sie müssen so bleiben, solange Arcify Zen läuft. Deshalb Add-o
 nur aus dem offiziellen Store installieren.
 
 ## Regeln ändern
+
+Nach einem Update von Arcify Zen muss Zen einmal neu starten.
+
+Ein Plugin darf seine eigenen Seiten (zum Beispiel die Einrichtung) auch in
+gesperrten Containern benutzen. Webseiten sieht es dort weiterhin nicht.
 
 Startregeln: Gibt es einen Container namens "Work", läuft 1Password nur dort und
 Apple Passwörter überall sonst. Alle anderen Plugins laufen überall.
@@ -59,8 +65,8 @@ Plugin-Trennung erscheint zusätzlich eine Mitteilung.
 
 - `addon/api.js` startet das Add-on, `addon/content/main.sys.mjs` lädt jede
   Funktion einzeln. Bricht eine, laufen die anderen weiter.
-- `isolation` trennt Plugins, `bar` ist die Leiste, `keys` die Tasten, `recent`
-  die Ctrl+T-Liste.
+- `isolation` trennt Plugins, `bar` ist die Leiste, `keys` die Tasten,
+  `overview` das Aussehen der Tab-Übersicht, `recent` die Ctrl+T-Liste.
 - Das Add-on macht keine Netzwerkzugriffe.
 - Hintergründe zu den Entscheidungen: [docs/entwurf.md](docs/entwurf.md)
 
@@ -71,7 +77,11 @@ Tests starten ein unsichtbares Zen mit Wegwerfprofil:
     python3 tests/test_isolation.py
     python3 tests/test_all.py bedienung
     python3 tests/test_all.py neustart
-    python3 tests/test_ausfall.py nichts   # oder isolation, keys, bar, recent
+    python3 tests/test_eigene_seiten.py
+    python3 tests/test_schliessen.py
+    python3 tests/test_update.py alt.xpi    # Update von einer älteren Version
+    python3 tests/schau.py dark             # Bild der Tab-Übersicht, oder light
+    python3 tests/test_ausfall.py nichts   # oder isolation, keys, overview, bar, recent
 
 Paket bauen:
 

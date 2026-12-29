@@ -17,8 +17,8 @@ try:
     z.js("Services.prefs.setBoolPref('xpinstall.signatures.required',false);Services.prefs.setBoolPref('extensions.experiments.enabled',true);")
     got = z.install(xpi)
     st = z.js("await sleep(500);return ChromeUtils.importESModule('chrome://arcify/content/main.sys.mjs').status")
-    alive = z.js("window.document.getElementById('cmd_newNavigatorTab').doCommand();await sleep(500);return window.gURLBar.focused")
+    alive = z.js("window.document.getElementById('cmd_newNavigatorTab').doCommand();for(let i=0;i<50&&!window.gURLBar.focused;i++)await sleep(100);return window.gURLBar.focused")
 finally: z.quit()
-want = {k: k != broken for k in ("isolation", "keys", "bar", "recent")}
+want = {k: k != broken for k in ("isolation", "keys", "overview", "bar", "recent")}
 good = before == "abgelehnt" and got[1] and {k: v == "ok" for k, v in st.items()} == want and alive
 print("OK" if good else "FEHLER", broken, "| vor dem Umlegen:", before, "|", st, "| Zen bedienbar:", alive)

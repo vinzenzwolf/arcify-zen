@@ -1,6 +1,6 @@
 // Jede Funktion wird einzeln geladen und gestartet. Ändert Zen etwas
 // Internes, fällt nur die betroffene Funktion aus.
-const FEATURES = ["isolation", "keys", "bar", "recent"];
+const FEATURES = ["isolation", "keys", "overview", "bar", "recent"];
 
 export const status = {};
 const running = [];

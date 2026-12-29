@@ -1,0 +1,6 @@
+{
+  "manifest_version": 2, "name": "Own", "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "own@test" } },
+  "permissions": ["tabs", "storage", "*://*/*"],
+  "background": { "scripts": ["bg.js"] }
+}
