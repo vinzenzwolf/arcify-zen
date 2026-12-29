@@ -1,0 +1,34 @@
+[
+  {
+    "namespace": "arcifyZen",
+    "description": "Interne Schnittstelle von Arcify Zen",
+    "functions": [
+      {
+        "name": "getState",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setAllowed",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "name": "container",
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "name": "allowed",
+            "type": "boolean"
+          }
+        ]
+      }
+    ]
+  }
+]
