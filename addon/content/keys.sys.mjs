@@ -6,9 +6,21 @@ import { watchWindows } from "chrome://arcify/content/windows.sys.mjs";
 
 const DEFAULTS = {
   "browser.ctrlTab.sortByRecentlyUsed": true,
-  "zen.ctrlTab.show-pending-tabs": true, // auch schlafende Tabs
-  "browser.ctrlTab.maxPreviews": 10,
+  "zen.ctrlTab.show-pending-tabs": true, // welche davon offen sind, sagt isOpen
+  "browser.ctrlTab.maxPreviews": 49, // mehr lässt Zen nicht zu
 };
+
+// Offen heißt wie in Zens Seitenleiste: jeder normale Tab, auch wenn er noch
+// nicht geladen ist, aber angepinnte nur, wenn sie benutzt werden.
+function isOpen(tab) {
+  if (!tab.pinned || !tab.hasAttribute("pending")) {
+    return true;
+  }
+  // Von Zen bei knappem Speicher entladen, nicht von Hand geschlossen.
+  return !!tab._lastUnloaded;
+}
+
+const tabLists = new WeakMap();
 
 function consume(event) {
   event.preventDefault();
@@ -21,11 +33,11 @@ function stepTabs(win, backwards) {
     ctrlTab.advanceFocus(!backwards);
     return;
   }
-  // Für zwei Tabs öffnet auch Zen keine Übersicht.
-  const tabs = gBrowser.visibleTabs;
-  if (tabs.length == 2) {
-    gBrowser.selectedTab = tabs.find(tab => !tab.selected);
-  } else if (tabs.length > 2) {
+  // Bei nur einem anderen offenen Tab öffnet auch Zen keine Übersicht.
+  const others = ctrlTab.tabList.filter(tab => !tab.selected);
+  if (others.length == 1) {
+    gBrowser.selectedTab = others[0];
+  } else if (others.length > 1) {
     ctrlTab.open();
     if (backwards) {
       ctrlTab._selectedIndex = ctrlTab.tabPreviewCount - 1;
@@ -132,12 +144,28 @@ function addWindow(win) {
   if (typeof win.gZenWorkspaces.changeWorkspaceShortcut != "function") {
     throw new Error("changeWorkspaceShortcut fehlt");
   }
+  const tabList = Object.getOwnPropertyDescriptor(win.ctrlTab, "tabList");
+  if (!tabList?.get || !tabList.configurable) {
+    throw new Error("ctrlTab.tabList fehlt");
+  }
+  tabLists.set(win, tabList);
+  Object.defineProperty(win.ctrlTab, "tabList", {
+    ...tabList,
+    get() {
+      return tabList.get.call(this).filter(isOpen);
+    },
+  });
   // Vor der Webseite, sonst käme die Taste dort zuerst an.
   win.addEventListener("keydown", onKeyDown, true);
   win.addEventListener("keyup", onKeyUp, true);
 }
 
 function removeWindow(win) {
+  if (!tabLists.has(win)) {
+    return;
+  }
+  Object.defineProperty(win.ctrlTab, "tabList", tabLists.get(win));
+  tabLists.delete(win);
   win.removeEventListener("keydown", onKeyDown, true);
   win.removeEventListener("keyup", onKeyUp, true);
 }

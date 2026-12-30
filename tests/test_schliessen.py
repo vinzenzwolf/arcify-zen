@@ -22,10 +22,10 @@ try:
     ok("angepinnter Tab bleibt, schläft und verlässt die Übersicht", r[0] and r[1] and r[2] and "t3" not in r[3] and r[4] == "open" and r[5], r)
     r = z.js(KEYS + "gBrowser.selectedTab=find('t8');await sleep(400);await open();const p=c.previews[0];p.focus();tap('œ');await sleep(700);const o=[!!find('t8'),c.panel.state,sel()];const s=sel();up('Alt');await sleep(500);return [...o,s,gBrowser.selectedTab.linkedBrowser.currentURI.spec.split('/').pop()]")
     ok("aktuellen Tab schliessen: Übersicht bleibt bedienbar", not r[0] and r[1] == "open" and r[2] and r[3] == r[4], r)
-    # Seit dem Start nie geladene Tabs, wie nach jedem Neustart.
+    # Nicht geladene Tabs: normale wie nach jedem Neustart, angepinnte wie von Zen bei knappem Speicher entladen.
     for n, pin in (("n1", False), ("n2", True)):
         r = z.js(KEYS + """const t=gBrowser.addTab(args[0],{createLazyBrowser:true,lazyTabTitle:args[1],triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});
-          if(args[2])gBrowser.pinTab(t);await sleep(300);await open();const p=c.previews.find(p=>p._tab==t);p.dispatchEvent(new window.MouseEvent('mouseover',{bubbles:true,relatedTarget:c.previews[0]}));
+          if(args[2]){gBrowser.pinTab(t);t._lastUnloaded=Date.now()}await sleep(300);await open();const p=c.previews.find(p=>p._tab==t);p.dispatchEvent(new window.MouseEvent('mouseover',{bubbles:true,relatedTarget:c.previews[0]}));
           const lazy=t.hasAttribute('pending');tap('œ');await sleep(700);const o=[lazy,t.isConnected&&!t.closing,c.tabList.includes(t),c.panel.state];up('Alt');await sleep(500);return o""", f"{base}/{n}", n, pin)
         ok(f"nie geladener Tab, {'angepinnt' if pin else 'normal'}", r == [True, pin, False, "open"], r)
     r = z.js(KEYS + "gBrowser.selectedTab=find('t1');await sleep(400);await open();hover('t4');tap('œ');await sleep(1500);return [!!find('t4'),c.panel.state,gBrowser.selectedTab==find('t4'),!!document.querySelector('.dialogStack browser, .dialogBox, tab-modal-box')||!!gBrowser.getTabDialogBox(find('t4').linkedBrowser)._tabDialogManager?._dialogs?.length||!!gBrowser.getTabDialogBox(find('t4').linkedBrowser).getContentDialogManager()._dialogs.length]")

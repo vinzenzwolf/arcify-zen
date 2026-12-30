@@ -17,7 +17,7 @@ weiter ihre normalen Updates. Getestet mit Zen 1.28b auf macOS.
 
 | Taste | Wirkung |
 |---|---|
-| Option+Tab | Tab-Übersicht mit Vorschau der letzten 10 Tabs, nach letzter Nutzung. Loslassen wechselt. |
+| Option+Tab | Tab-Übersicht mit Vorschau aller offenen Tabs (bis 49), nach letzter Nutzung. Angepinnte Tabs erscheinen nur, wenn sie seit dem Start benutzt und nicht geschlossen wurden. Loslassen wechselt. |
 | Q (in der Tab-Übersicht) | Schließt den ausgewählten Tab, auch per Maus gewählt. Angepinnte Tabs verschwinden nur aus der Übersicht und bleiben in der Seitenleiste. |
 | Ctrl+Tab | Nächster Workspace |
 | mit Shift | jeweils rückwärts |
@@ -80,6 +80,8 @@ Tests starten ein unsichtbares Zen mit Wegwerfprofil:
     python3 tests/test_eigene_seiten.py
     python3 tests/test_schliessen.py
     python3 tests/test_update.py alt.xpi    # Update von einer älteren Version
+    python3 tests/test_offene.py            # Nur offene Tabs in der Übersicht, auch viele
+    python3 tests/test_offene_neustart.py   # Dasselbe nach einem Neustart
     python3 tests/schau.py dark             # Bild der Tab-Übersicht, oder light
     python3 tests/test_ausfall.py nichts   # oder isolation, keys, overview, bar, recent
 

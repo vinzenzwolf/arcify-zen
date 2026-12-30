@@ -7,10 +7,32 @@ const BLANK = "arcify-blank";
 const DEFAULT_ICON = "chrome://global/skin/icons/defaultFavicon.svg";
 const PER_ROW = 5;
 // Zen rechnet daraus Fensterbreite (x 1,25 je Spalte) und -höhe.
-const CARD = { canvasWidth: 200, canvasHeight: 145 };
+const CARD_WIDTH = 200;
+const CARD_RATIO = 145 / 200;
+const ZEN_FACTOR = 1.25;
+const PANEL_EXTRA = 75;
+const CARD_FIELDS = ["canvasWidth", "canvasHeight"];
 const RETRY_MS = 5000;
 
 const originals = new Map();
+
+// Viele offene Tabs: mehr Spalten und kleinere Karten, bis alle Platz haben.
+function layout(count, { availWidth, availHeight }) {
+  for (let perRow = PER_ROW; ; perRow++) {
+    const width = Math.min(
+      CARD_WIDTH,
+      Math.floor((availWidth * 0.95) / ZEN_FACTOR / perRow)
+    );
+    const height = Math.round(width * CARD_RATIO);
+    const rows = Math.ceil(count / perRow);
+    if (
+      rows <= 1 ||
+      rows * height * ZEN_FACTOR + PANEL_EXTRA <= availHeight * 0.95
+    ) {
+      return { perRow, canvasWidth: width, canvasHeight: height };
+    }
+  }
+}
 
 // Einfarbige Bilder entstehen, wenn Zen eine Seite zu früh aufnimmt.
 function isPlain(win, image) {
@@ -36,6 +58,7 @@ function addWindow(win) {
   const { updatePreview, open, previewsPerRow } = ctrlTab;
   const observed = new WeakSet();
   const retried = new WeakMap();
+  let card = layout(1, win.screen);
 
   const check = preview => {
     const image = preview._canvas.firstElementChild;
@@ -90,14 +113,18 @@ function addWindow(win) {
   ctrlTab.open = function () {
     // Der aktuelle Tab hat sich seit der letzten Aufnahme meist verändert.
     win.gBrowser.selectedTab.__thumbnail = null;
+    if (!this.isOpen) {
+      card = layout(this.tabPreviewCount, win.screen);
+      this.previewsPerRow = card.perRow;
+    }
     return open.call(this);
   };
   ctrlTab.previewsPerRow = PER_ROW;
-  for (const [name, value] of Object.entries(CARD)) {
+  for (const name of CARD_FIELDS) {
     delete ctrlTab[name];
     Object.defineProperty(ctrlTab, name, {
       configurable: true,
-      get: () => value,
+      get: () => card[name],
       set() {},
     });
   }
@@ -107,7 +134,7 @@ function addWindow(win) {
 }
 
 function removeWindow(win) {
-  Object.keys(CARD).forEach(name => delete win.ctrlTab[name]);
+  CARD_FIELDS.forEach(name => delete win.ctrlTab[name]);
   Object.assign(win.ctrlTab, originals.get(win));
   originals.delete(win);
   win.windowUtils.removeSheetUsingURIString(SHEET, win.windowUtils.AGENT_SHEET);

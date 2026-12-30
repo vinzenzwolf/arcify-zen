@@ -1,5 +1,6 @@
 """Fotografiert die Tab-Übersicht. Panels fehlen in Headless-Bildern, deshalb
-wird der Inhalt in ein normales Element gleicher ID gelegt. Aufruf: schau.py light|dark [mod.css]"""
+wird der Inhalt in ein normales Element gleicher ID gelegt. Aufruf: schau.py light|dark [mod.css]
+Mit ANZAHL=30 davor: so viele offene Tabs."""
 import colorsys, http.server
 from zen import *
 mode, mod = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else None)
@@ -19,7 +20,7 @@ z = Zen(name, prefs={"ui.systemUsesDarkTheme": int(mode == "dark"), "zen.view.wi
 try:
     z.install(pack(ROOT + "/addon", f"{TMP}/{name}.xpi"))
     if mod: z.js("const f=args[0].replace(/\\/\\*\\*\\n    --psu/,'--psu').replace(/\\n\\/\\*\\*\\/\\n/,'\\n');Cc['@mozilla.org/zen/mods-backend;1'].getService(Ci.nsIZenModsBackend).rebuildModsStyles(f)", open(mod).read())
-    z.js("""for(let i=1;i<=9;i++){const t=gBrowser.addTab(args[0]+'/s'+i,{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});gBrowser.selectedTab=t;await sleep(450);}""", f"http://127.0.0.1:{srv.server_port}")
+    z.js("""for(let i=1;i<=args[1];i++){const t=gBrowser.addTab(args[0]+'/s'+i,{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});gBrowser.selectedTab=t;await sleep(450);}""", f"http://127.0.0.1:{srv.server_port}", int(os.environ.get("ANZAHL", 9)))
     # Tabs, die seit dem Start nie geladen wurden.
     z.js("""for(const i of [7,4]){const t=gBrowser.tabs.find(t=>t.linkedBrowser.currentURI.spec.endsWith('/s'+i));gBrowser.discardBrowser(t,true);t.__thumbnail=null;}
       for(const i of [10,11]){const t=gBrowser.addTab(args[0]+'/s'+i,{createLazyBrowser:true,lazyTabTitle:'Nie geladen '+i,triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});t.setAttribute('image',args[0]+'/ico'+i);}

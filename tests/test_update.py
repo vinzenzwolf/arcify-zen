@@ -8,4 +8,4 @@ try:
     print(z.install(pack(ROOT + "/addon", TMP + "/update-neu.xpi"))); print("neu ohne Neustart", z.js(STATE))
     z.quit(); z = Zen("update", fresh=False); got = z.js(STATE); print("nach Neustart", got)
 finally: z.quit()
-print("OK" if got["karte"] == 200 and got["max"] == 10 and set(got["status"].values()) == {"ok"} and "overview" in got["status"] else "FEHLER")
+print("OK" if got["karte"] == 200 and got["max"] == 49 and set(got["status"].values()) == {"ok"} and "overview" in got["status"] else "FEHLER")
